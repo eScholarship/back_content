@@ -4,10 +4,29 @@ from bs4 import BeautifulSoup
 
 from django.contrib import messages
 from django.shortcuts import reverse, redirect
+from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 
 from submission import models
 from identifiers import models as ident_models
 from core import models as core_models
+
+
+def make_aware_datetime(value):
+    """Turn a date/datetime string into a timezone-aware datetime.
+
+    Anything that cannot be parsed is returned unchanged, so Django's own
+    validation still decides what to do with it.
+    """
+    parsed = parse_datetime(value)
+    if parsed is None:
+        day = parse_date(value)
+        if day is None:
+            return value
+        parsed = datetime.datetime.combine(day, datetime.time.min)
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed)
+    return parsed
 
 
 def parse_url_results(r, request):
@@ -21,7 +40,7 @@ def parse_url_results(r, request):
 
     article = models.Article.objects.create(
         title=title,
-        date_published=pub_date,
+        date_published=make_aware_datetime(pub_date),
         language=lang,
         abstract=abstract,
         is_remote=True,
@@ -49,7 +68,13 @@ def get_and_parse_doi_metadata(r, request, doi):
 
     title = message.get('title', '')[0]
     date_parts = message.get('published-online').get("date-parts")[0]
-    pub_date = datetime.datetime(year=date_parts[0], month=date_parts[1], day=date_parts[2])
+    pub_date = timezone.make_aware(
+        datetime.datetime(
+            year=date_parts[0],
+            month=date_parts[1],
+            day=date_parts[2]
+        )
+    )
     doi = doi
     abstract = message.get('abstract', '')
 

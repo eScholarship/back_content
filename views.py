@@ -258,7 +258,6 @@ def publish(request, article_id):
                         if not article.get_doi():
                             _id = generate_crossref_doi_with_pattern(article)
                     article.stage = STAGE_PUBLISHED
-                    article.snapshot_authors(article)
                     article.save()
                     kwargs = {'article': article,
                               'request': request}
