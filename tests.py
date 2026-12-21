@@ -1,6 +1,7 @@
 """
 Tests for the Janeway back_content plugin.
 """
+
 import io
 from contextlib import contextmanager, redirect_stdout
 from datetime import date
@@ -38,6 +39,7 @@ from plugins.back_content import forms, logic, plugin_settings, urls, views
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
+
 
 def make_article(journal, stage="Unsubmitted", **fields):
     """Create an article, then force stage/other fields with update() so that
@@ -137,6 +139,7 @@ def crossref_response(**overrides):
 # logic.py
 # --------------------------------------------------------------------------
 
+
 class LogicTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -173,7 +176,12 @@ class ParseUrlResultsTests(LogicTestBase):
         self.assertEqual(article.remote_url, "https://example.org/article/1")
         self.assertEqual(article.journal, self.journal)
         self.assertEqual(
-            timezone.localtime(article.date_published).date(), date(2020, 1, 15,)
+            timezone.localtime(article.date_published).date(),
+            date(
+                2020,
+                1,
+                15,
+            ),
         )
 
     def test_creates_doi_identifier_and_messages(self):
@@ -282,6 +290,7 @@ class ReturnUrlTests(LogicTestBase):
 # --------------------------------------------------------------------------
 # forms.py
 # --------------------------------------------------------------------------
+
 
 class DepositAgreementFormTests(SimpleTestCase):
     def test_agreement_is_required(self):
@@ -429,19 +438,41 @@ class ArticleInfoFormTests(TestCase):
     def test_all_fields_present_when_enabled(self):
         form = self.build(
             config=dict(
-                subtitle=True, abstract=True, language=True,
-                license=True, keywords=True, section=True,
+                subtitle=True,
+                abstract=True,
+                language=True,
+                license=True,
+                keywords=True,
+                section=True,
             )
         )
-        for name in ("subtitle", "abstract", "language", "license", "keywords", "section"):
+        for name in (
+            "subtitle",
+            "abstract",
+            "language",
+            "license",
+            "keywords",
+            "section",
+        ):
             self.assertIn(name, form.fields)
 
     def test_fields_are_removed_when_disabled_in_configuration(self):
-        for name in ("subtitle", "abstract", "language", "license", "keywords", "section"):
+        for name in (
+            "subtitle",
+            "abstract",
+            "language",
+            "license",
+            "keywords",
+            "section",
+        ):
             with self.subTest(field=name):
                 everything_on = dict(
-                    subtitle=True, abstract=True, language=True,
-                    license=True, keywords=True, section=True,
+                    subtitle=True,
+                    abstract=True,
+                    language=True,
+                    license=True,
+                    keywords=True,
+                    section=True,
                 )
                 everything_on[name] = False
                 form = self.build(config=everything_on)
@@ -452,8 +483,12 @@ class ArticleInfoFormTests(TestCase):
     def test_additional_fields_are_built_from_their_kind(self):
         def element(kind, **extra):
             attrs = dict(
-                kind=kind, name=f"extra_{kind}", width="third",
-                required=False, help_text=f"{kind} help", choices="",
+                kind=kind,
+                name=f"extra_{kind}",
+                width="third",
+                required=False,
+                help_text=f"{kind} help",
+                choices="",
             )
             attrs.update(extra)
             return SimpleNamespace(**attrs)
@@ -487,8 +522,13 @@ class ArticleInfoFormTests(TestCase):
 
     def test_additional_field_is_prefilled_from_existing_answer(self):
         field = Field.objects.create(
-            journal=self.journal, name="Funding", kind="text", width="third",
-            required=False, help_text="Who funded the work", order=1,
+            journal=self.journal,
+            name="Funding",
+            kind="text",
+            width="third",
+            required=False,
+            help_text="Who funded the work",
+            order=1,
         )
         article = make_article(self.journal)
         FieldAnswer.objects.create(field=field, article=article, answer="NIH")
@@ -507,14 +547,24 @@ class ArticleInfoFormTests(TestCase):
 
     def make_field(self):
         return Field.objects.create(
-            journal=self.journal, name="Funding", kind="text", width="third",
-            required=False, help_text="Who funded the work", order=1,
+            journal=self.journal,
+            name="Funding",
+            kind="text",
+            width="third",
+            required=False,
+            help_text="Who funded the work",
+            order=1,
         )
 
     def save_form(self, data, article=None):
         set_submission_config(
-            self.journal, subtitle=False, abstract=False, language=False,
-            license=False, keywords=False, section=False,
+            self.journal,
+            subtitle=False,
+            abstract=False,
+            language=False,
+            license=False,
+            keywords=False,
+            section=False,
         )
         journal = Journal.objects.get(pk=self.journal.pk)
         kwargs = {"instance": article} if article else {"journal": journal}
@@ -553,6 +603,7 @@ class ArticleInfoFormTests(TestCase):
 # --------------------------------------------------------------------------
 # urls.py
 # --------------------------------------------------------------------------
+
 
 class UrlTests(SimpleTestCase):
     def test_simple_routes(self):
@@ -613,6 +664,7 @@ class UrlTests(SimpleTestCase):
 # --------------------------------------------------------------------------
 # plugin_settings.py
 # --------------------------------------------------------------------------
+
 
 class PluginSettingsTests(QuietMixin, TestCase):
     def test_metadata(self):
@@ -718,11 +770,18 @@ class ViewTestBase(TestCase):
         # Switch off the optional submission fields so that only the title
         # (plus the plugin's own deposit agreement) is needed for a valid form.
         set_submission_config(
-            cls.journal, subtitle=False, abstract=False, language=False,
-            license=False, keywords=False, section=False,
+            cls.journal,
+            subtitle=False,
+            abstract=False,
+            language=False,
+            license=False,
+            keywords=False,
+            section=False,
         )
 
-        cls.article = make_article(cls.journal, owner=cls.plain_user, section=cls.section)
+        cls.article = make_article(
+            cls.journal, owner=cls.plain_user, section=cls.section
+        )
         cls.other_article = make_article(cls.other_journal)
         cls.issue = Issue.objects.create(journal=cls.journal, volume=1, issue="1")
 
@@ -860,17 +919,20 @@ class CreateArticleViewTests(ViewTestBase):
         response, render_mock = self.get("bc_create_article")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            render_mock.call_args[0][1], "back_content/article_form.html"
-        )
+        self.assertEqual(render_mock.call_args[0][1], "back_content/article_form.html")
         context = self.context(render_mock)
         self.assertIsInstance(context["article_form"], forms.ArticleInfo)
         self.assertIsInstance(context["deposit_form"], forms.DepositAgreementForm)
 
     def test_additional_fields_are_offered(self):
         field = Field.objects.create(
-            journal=self.journal, name="Funding", kind="text", width="third",
-            required=False, help_text="Who funded the work", order=1,
+            journal=self.journal,
+            name="Funding",
+            kind="text",
+            width="third",
+            required=False,
+            help_text="Who funded the work",
+            order=1,
         )
         _, render_mock = self.get("bc_create_article")
 
@@ -915,9 +977,7 @@ class EditArticleViewTests(ViewTestBase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            render_mock.call_args[0][1], "back_content/article_form.html"
-        )
+        self.assertEqual(render_mock.call_args[0][1], "back_content/article_form.html")
         context = self.context(render_mock)
         self.assertEqual(context["article"], self.article)
         self.assertEqual(context["article_form"].instance, self.article)
@@ -970,9 +1030,7 @@ class AddAuthorsViewTests(ViewTestBase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            render_mock.call_args[0][1], "back_content/author_form.html"
-        )
+        self.assertEqual(render_mock.call_args[0][1], "back_content/author_form.html")
         context = self.context(render_mock)
         self.assertEqual(context["article"], self.article)
         self.assertIn("authors", context)
@@ -1023,9 +1081,7 @@ class AddAuthorsViewTests(ViewTestBase):
 
     def test_removing_the_correspondence_author_clears_it(self):
         account = helpers.create_user("correspondent@example.org", is_active=True)
-        Article.objects.filter(pk=self.article.pk).update(
-            correspondence_author=account
-        )
+        Article.objects.filter(pk=self.article.pk).update(correspondence_author=account)
         frozen = FrozenAuthor.objects.create(
             article=self.article, author=account, first_name="Pat", last_name="Writer"
         )
@@ -1047,9 +1103,7 @@ class AddAuthorsViewTests(ViewTestBase):
         )
 
         self.assertRedirectsTo(response, "bc_add_authors", article_id=self.article.pk)
-        self.assertTrue(
-            any("No author ID" in m for m in self.message_texts(response))
-        )
+        self.assertTrue(any("No author ID" in m for m in self.message_texts(response)))
 
     def test_remove_author_unknown_id_is_404(self):
         response, _ = self.post(
@@ -1081,9 +1135,7 @@ class AddGalleysViewTests(ViewTestBase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            render_mock.call_args[0][1], "back_content/galley_form.html"
-        )
+        self.assertEqual(render_mock.call_args[0][1], "back_content/galley_form.html")
         context = self.context(render_mock)
         self.assertEqual(context["article"], self.article)
         for key in ("galleys", "galley_form", "supp_form"):
@@ -1156,11 +1208,11 @@ class PublishViewTests(ViewTestBase):
         return data
 
     def post_publish(self, data, article=None, ezid=False):
-        with ezid_setting(ezid), patch.object(
-            views.Events, "raise_event"
-        ) as events_mock, patch.object(
-            views, "generate_crossref_doi_with_pattern"
-        ) as doi_mock:
+        with (
+            ezid_setting(ezid),
+            patch.object(views.Events, "raise_event") as events_mock,
+            patch.object(views, "generate_crossref_doi_with_pattern") as doi_mock,
+        ):
             response, render_mock = self.post(
                 "bc_publish_article",
                 data,
@@ -1176,9 +1228,7 @@ class PublishViewTests(ViewTestBase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            render_mock.call_args[0][1], "back_content/publish_form.html"
-        )
+        self.assertEqual(render_mock.call_args[0][1], "back_content/publish_form.html")
         context = self.context(render_mock)
         self.assertIsInstance(context["pub_form"], forms.PublicationInfo)
         self.assertEqual(context["article"], self.article)
@@ -1194,9 +1244,7 @@ class PublishViewTests(ViewTestBase):
     # -- save / back / fallthrough buttons ---------------------------------
 
     def test_save_and_close_saves_without_publishing(self):
-        response, events_mock, _ = self.post_publish(
-            self.publish_data(save_close="1")
-        )
+        response, events_mock, _ = self.post_publish(self.publish_data(save_close="1"))
 
         self.assertRedirectsTo(response, "bc_index")
         self.article.refresh_from_db()
@@ -1217,9 +1265,7 @@ class PublishViewTests(ViewTestBase):
     # -- publishing ---------------------------------------------------------
 
     def test_publish_sets_stage_and_raises_event(self):
-        response, events_mock, _ = self.post_publish(
-            self.publish_data(publish="1")
-        )
+        response, events_mock, _ = self.post_publish(self.publish_data(publish="1"))
 
         self.article.refresh_from_db()
         self.assertEqual(self.article.stage, STAGE_PUBLISHED)
@@ -1250,15 +1296,11 @@ class PublishViewTests(ViewTestBase):
     # -- DOI minting ----------------------------------------------------------
 
     def test_no_doi_minted_when_ezid_plugin_is_off(self):
-        _, _, doi_mock = self.post_publish(
-            self.publish_data(publish="1"), ezid=False
-        )
+        _, _, doi_mock = self.post_publish(self.publish_data(publish="1"), ezid=False)
         doi_mock.assert_not_called()
 
     def test_doi_minted_when_ezid_is_on_and_article_has_none(self):
-        _, _, doi_mock = self.post_publish(
-            self.publish_data(publish="1"), ezid=True
-        )
+        _, _, doi_mock = self.post_publish(self.publish_data(publish="1"), ezid=True)
 
         doi_mock.assert_called_once()
         self.assertEqual(doi_mock.call_args[0][0], self.article)
@@ -1270,9 +1312,7 @@ class PublishViewTests(ViewTestBase):
             enabled=True,
             article=self.article,
         )
-        _, _, doi_mock = self.post_publish(
-            self.publish_data(publish="1"), ezid=True
-        )
+        _, _, doi_mock = self.post_publish(self.publish_data(publish="1"), ezid=True)
         doi_mock.assert_not_called()
 
 
@@ -1300,7 +1340,9 @@ class DoiImportViewTests(ViewTestBase):
                 "bc_doi_import", {"url": "10.1234/abc", "mode": "doi"}
             )
 
-        get_mock.assert_called_once_with("https://api.crossref.org/v1/works/10.1234/abc")
+        get_mock.assert_called_once_with(
+            "https://api.crossref.org/v1/works/10.1234/abc"
+        )
         article = Article.objects.get(remote_url="https://doi.org/10.1234/abc")
         self.assertEqual(article.journal, self.journal)
         self.assertEqual(article.title, "Crossref Title")
@@ -1310,9 +1352,7 @@ class DoiImportViewTests(ViewTestBase):
         page_url = "https://example.org/articles/42"
         remote_page = Mock(text=article_page(), url=page_url)
         with patch.object(views.requests, "get", return_value=remote_page) as get_mock:
-            response, _ = self.post(
-                "bc_doi_import", {"url": page_url, "mode": "url"}
-            )
+            response, _ = self.post("bc_doi_import", {"url": page_url, "mode": "url"})
 
         get_mock.assert_called_once_with(page_url)
         article = Article.objects.get(remote_url=page_url)
@@ -1392,7 +1432,7 @@ class AuthorSearchViewTests(ViewTestBase):
 
     def test_existing_authors_are_excluded_from_results(self):
         existing = helpers.create_user("existing@example.org", is_active=True)
-        #self.article.authors.add(existing)
+        # self.article.authors.add(existing)
 
         with self.captured_render() as render_mock:
             response = self.search()
@@ -1413,13 +1453,14 @@ class AuthorSearchViewTests(ViewTestBase):
         AccountRole.objects.create(
             user=account, journal=self.journal, role=Role.objects.get(slug="author")
         )
-        with patch.object(
-            grandparent, "post", return_value=HttpResponse(status=204)
-        ), patch.object(
-            views.FrozenAuthor,
-            "get_or_snapshot_if_email_found",
-            return_value=(Mock(), True),
-        ) as snapshot_mock:
+        with (
+            patch.object(grandparent, "post", return_value=HttpResponse(status=204)),
+            patch.object(
+                views.FrozenAuthor,
+                "get_or_snapshot_if_email_found",
+                return_value=(Mock(), True),
+            ) as snapshot_mock,
+        ):
             response = self.search("post", {"add_author": account.pk})
 
         snapshot_mock.assert_called_once_with(account.email, self.article)
@@ -1432,11 +1473,12 @@ class AuthorSearchViewTests(ViewTestBase):
         self.article.authors.add(account)
         grandparent = views.BaseUserList.__mro__[1]
 
-        with patch.object(
-            grandparent, "post", return_value=HttpResponse(status=204)
-        ), patch.object(
-            views.FrozenAuthor, "get_or_snapshot_if_email_found"
-        ) as snapshot_mock:
+        with (
+            patch.object(grandparent, "post", return_value=HttpResponse(status=204)),
+            patch.object(
+                views.FrozenAuthor, "get_or_snapshot_if_email_found"
+            ) as snapshot_mock,
+        ):
             self.search("post", {"add_author": account.pk})
 
         snapshot_mock.assert_not_called()

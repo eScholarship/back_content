@@ -1,17 +1,17 @@
-PLUGIN_NAME = 'Back Content Plugin'
-DESCRIPTION = 'This plugin supports the loading of back content via form or JATS XML.'
-AUTHOR = 'Andy Byers'
-VERSION = '1.4'
-SHORT_NAME = 'back_content'
-MANAGER_URL = 'bc_index'
+PLUGIN_NAME = "Back Content Plugin"
+DESCRIPTION = "This plugin supports the loading of back content via form or JATS XML."
+AUTHOR = "Andy Byers"
+VERSION = "1.4"
+SHORT_NAME = "back_content"
+MANAGER_URL = "bc_index"
 JANEWAY_VERSION = "1.7.0"
 
 # Workflow Settings
 IS_WORKFLOW_PLUGIN = False
-HANDSHAKE_URL = 'bc_article'
+HANDSHAKE_URL = "bc_article"
 ARTICLE_PK_IN_HANDSHAKE_URL = True
-STAGE = 'Back Content'
-KANBAN_CARD = 'back_content/kanban_card.html'
+STAGE = "Back Content"
+KANBAN_CARD = "back_content/kanban_card.html"
 
 from utils import models
 
@@ -19,19 +19,19 @@ from utils import models
 def install():
     defaults = {"version": VERSION, "enabled": True}
     plugin, created = models.Plugin.objects.get_or_create(
-            name=SHORT_NAME,
-            defaults=defaults,
+        name=SHORT_NAME,
+        defaults=defaults,
     )
 
     if created:
-        print('Plugin {0} installed.'.format(PLUGIN_NAME))
+        print("Plugin {0} installed.".format(PLUGIN_NAME))
     else:
         if plugin.version != VERSION:
             plugin.version = VERSION
             plugin.save()
-            print('Plugin {0} version updated.'.format(PLUGIN_NAME))
+            print("Plugin {0} version updated.".format(PLUGIN_NAME))
         else:
-            print('Plugin {0} is already installed.'.format(PLUGIN_NAME))
+            print("Plugin {0} is already installed.".format(PLUGIN_NAME))
 
 
 def hook_registry():
