@@ -12,75 +12,79 @@ from security.decorators import editor_user_required
 from core.models import Account, Galley
 from core.views import BaseUserList
 
-from submission.models import (Article,
-                               ArticleAuthorOrder,
-                               FrozenAuthor,
-                               STAGE_PUBLISHED)
+from submission.models import Article, ArticleAuthorOrder, FrozenAuthor, STAGE_PUBLISHED
 from submission.forms import FileDetails, EditFrozenAuthor
-from submission.logic import (add_new_author_from_form,
-                              get_current_authors)
+from submission.logic import add_new_author_from_form, get_current_authors
 from production.forms import GalleyForm
-from production.logic import (save_galley,
-                              get_all_galleys,
-                              save_supp_file)
+from production.logic import save_galley, get_all_galleys, save_supp_file
 
 from journal.logic import get_galley_content
 
-from plugins.back_content.forms import (ArticleInfo,
-                                        PublicationInfo,
-                                        DepositAgreementForm,
-                                        RemoteParse)
-from plugins.back_content.logic import (get_and_parse_doi_metadata,
-                                        parse_url_results)
+from plugins.back_content.forms import (
+    ArticleInfo,
+    PublicationInfo,
+    DepositAgreementForm,
+    RemoteParse,
+)
+from plugins.back_content.logic import get_and_parse_doi_metadata, parse_url_results
 
 from identifiers.logic import generate_crossref_doi_with_pattern
 from events.logic import Events
 
+
 @editor_user_required
 def index(request):
-    articles = Article.objects.filter(
-        journal=request.journal,
-    ).exclude(
-        stage=STAGE_PUBLISHED
-    ).select_related(
-        'correspondence_author',
-        'section',
+    articles = (
+        Article.objects.filter(
+            journal=request.journal,
+        )
+        .exclude(stage=STAGE_PUBLISHED)
+        .select_related(
+            "correspondence_author",
+            "section",
+        )
     )
 
-    template = 'back_content/index.html'
+    template = "back_content/index.html"
     context = {
-        'articles': articles,
+        "articles": articles,
     }
 
     return render(request, template, context)
 
+
 @editor_user_required
 def create_article(request):
     additional_fields = request.journal.field_set.all()
-    if request.method == 'POST':
-        article_form = ArticleInfo(request.POST,
-                                   additional_fields=additional_fields,
-                                   journal=request.journal)
+    if request.method == "POST":
+        article_form = ArticleInfo(
+            request.POST, additional_fields=additional_fields, journal=request.journal
+        )
         deposit_form = DepositAgreementForm(request.POST)
         if article_form.is_valid() and deposit_form.is_valid():
             article = article_form.save(request=request)
             article.journal = request.journal
             article.owner = request.user
             article.save()
-            return redirect(reverse('bc_add_authors', kwargs={"article_id": article.pk}))
+            return redirect(
+                reverse("bc_add_authors", kwargs={"article_id": article.pk})
+            )
     else:
-        article_form = ArticleInfo(journal=request.journal,
-                                   additional_fields=additional_fields,)
+        article_form = ArticleInfo(
+            journal=request.journal,
+            additional_fields=additional_fields,
+        )
         deposit_form = DepositAgreementForm()
 
-    template = 'back_content/article_form.html'
+    template = "back_content/article_form.html"
     context = {
-        'article_form': article_form,
-        'additional_fields': additional_fields,
-        'deposit_form': deposit_form
+        "article_form": article_form,
+        "additional_fields": additional_fields,
+        "deposit_form": deposit_form,
     }
 
     return render(request, template, context)
+
 
 @editor_user_required
 def edit_article(request, article_id):
@@ -91,33 +95,40 @@ def edit_article(request, article_id):
     )
 
     additional_fields = request.journal.field_set.all()
-    if request.method == 'POST':
-        article_form = ArticleInfo(request.POST,
-                                   additional_fields=additional_fields,
-                                   journal=request.journal,
-                                   instance=article)
+    if request.method == "POST":
+        article_form = ArticleInfo(
+            request.POST,
+            additional_fields=additional_fields,
+            journal=request.journal,
+            instance=article,
+        )
         if article_form.is_valid():
             article = article_form.save(request=request)
             article.journal = request.journal
             article.owner = request.user
             article.save()
             if "save_continue" in request.POST:
-                return redirect(reverse('bc_add_authors', kwargs={"article_id": article.pk}))
+                return redirect(
+                    reverse("bc_add_authors", kwargs={"article_id": article.pk})
+                )
             else:
-                return redirect(reverse('bc_index'))
+                return redirect(reverse("bc_index"))
     else:
-        article_form = ArticleInfo(journal=request.journal,
-                                   additional_fields=additional_fields,
-                                   instance=article)
+        article_form = ArticleInfo(
+            journal=request.journal,
+            additional_fields=additional_fields,
+            instance=article,
+        )
 
-    template = 'back_content/article_form.html'
+    template = "back_content/article_form.html"
     context = {
-        'article': article,
-        'article_form': article_form,
-        'additional_fields': additional_fields,
+        "article": article,
+        "article_form": article_form,
+        "additional_fields": additional_fields,
     }
 
     return render(request, template, context)
+
 
 @editor_user_required
 def add_authors(request, article_id):
@@ -130,14 +141,16 @@ def add_authors(request, article_id):
     modal = None
 
     if request.method == "POST":
-        if 'add_author' in request.POST:
+        if "add_author" in request.POST:
             add_new_author_from_form(
                 request,
                 article,
             )
-            return redirect(reverse('bc_add_authors', kwargs={"article_id": article.pk}))
-        elif 'remove_author' in request.POST:
-            author_pk = request.POST.get('remove_author', None)
+            return redirect(
+                reverse("bc_add_authors", kwargs={"article_id": article.pk})
+            )
+        elif "remove_author" in request.POST:
+            author_pk = request.POST.get("remove_author", None)
             if author_pk:
                 author_to_remove = get_object_or_404(
                     FrozenAuthor,
@@ -149,27 +162,33 @@ def add_authors(request, article_id):
                     article.save()
                 messages.success(
                     request,
-                    f'{author_to_remove} removed from article.',
+                    f"{author_to_remove} removed from article.",
                 )
             else:
-                 messages.warning(
+                messages.warning(
                     request,
-                    f'No author ID provided.',
+                    f"No author ID provided.",
                 )
-            return redirect(reverse('bc_add_authors', kwargs={"article_id": article.pk}))
+            return redirect(
+                reverse("bc_add_authors", kwargs={"article_id": article.pk})
+            )
         else:
             if "continue" in request.POST:
-                return redirect(reverse('bc_add_galleys', kwargs={"article_id": article.pk}))
+                return redirect(
+                    reverse("bc_add_galleys", kwargs={"article_id": article.pk})
+                )
             elif "back" in request.POST:
-                return redirect(reverse('bc_edit_article', kwargs={"article_id": article.pk}))
+                return redirect(
+                    reverse("bc_edit_article", kwargs={"article_id": article.pk})
+                )
             else:
-                return redirect(reverse('bc_index'))
+                return redirect(reverse("bc_index"))
 
     authors = get_current_authors(article, request)
 
     context = {
-        'article': article,
-        'form': author_form,
+        "article": article,
+        "form": author_form,
         "modal": modal,
         "authors": authors,
     }
@@ -188,18 +207,15 @@ def add_galleys(request, article_id):
 
     if request.method == "POST":
         if "supp-file" in request.FILES:
-            label = request.POST.get('label')
-            for uploaded_file in request.FILES.getlist('supp-file'):
-                save_supp_file(
-                    article,
-                    request,
-                    uploaded_file,
-                    label
-                )
-            return redirect(reverse('bc_add_galleys', kwargs={"article_id": article.pk}))
+            label = request.POST.get("label")
+            for uploaded_file in request.FILES.getlist("supp-file"):
+                save_supp_file(article, request, uploaded_file, label)
+            return redirect(
+                reverse("bc_add_galleys", kwargs={"article_id": article.pk})
+            )
         elif "file" in request.FILES:
-            label = request.POST.get('label')
-            for uploaded_file in request.FILES.getlist('file'):
+            label = request.POST.get("label")
+            for uploaded_file in request.FILES.getlist("file"):
                 save_galley(
                     article,
                     request,
@@ -207,19 +223,25 @@ def add_galleys(request, article_id):
                     is_galley=True,
                     label=label,
                 )
-            return redirect(reverse('bc_add_galleys', kwargs={"article_id": article.pk}))
+            return redirect(
+                reverse("bc_add_galleys", kwargs={"article_id": article.pk})
+            )
         elif "continue" in request.POST:
-            return redirect(reverse('bc_publish_article', kwargs={"article_id": article.pk}))
+            return redirect(
+                reverse("bc_publish_article", kwargs={"article_id": article.pk})
+            )
         elif "close" in request.POST:
-            return redirect(reverse('bc_index'))
+            return redirect(reverse("bc_index"))
         elif "back" in request.POST:
-            return redirect(reverse('bc_add_authors', kwargs={"article_id": article.pk}))
+            return redirect(
+                reverse("bc_add_authors", kwargs={"article_id": article.pk})
+            )
 
     context = {
         "article": article,
-        'galleys': get_all_galleys(article),
+        "galleys": get_all_galleys(article),
         "galley_form": galley_form,
-        "supp_form": supp_form
+        "supp_form": supp_form,
     }
     return render(request, "back_content/galley_form.html", context)
 
@@ -232,36 +254,34 @@ def publish(request, article_id):
         journal=request.journal,
     )
 
-    if request.method == 'POST':
-        pub_form = PublicationInfo(request.POST, 
-                                   instance=article)
+    if request.method == "POST":
+        pub_form = PublicationInfo(request.POST, instance=article)
         if pub_form.is_valid():
             article = pub_form.save()
-            
+
             if article.primary_issue:
                 article.primary_issue.articles.add(article)
                 article.save()
 
-            if 'save_close' in request.POST:
+            if "save_close" in request.POST:
                 messages.add_message(
                     request,
                     messages.SUCCESS,
-                    _(f'{article} saved.'),
+                    _(f"{article} saved."),
                 )
-                return redirect('bc_index')
-            elif 'back' in request.POST:
-                return redirect(reverse('bc_add_galleys', kwargs={"article_id": article.pk}))
-            elif 'publish' in request.POST:
+                return redirect("bc_index")
+            elif "back" in request.POST:
+                return redirect(
+                    reverse("bc_add_galleys", kwargs={"article_id": article.pk})
+                )
+            elif "publish" in request.POST:
                 if not article.stage == STAGE_PUBLISHED:
-                    if article.journal.get_setting('plugin:ezid',
-                                                   'ezid_plugin_enable'):
+                    if article.journal.get_setting("plugin:ezid", "ezid_plugin_enable"):
                         if not article.get_doi():
                             _id = generate_crossref_doi_with_pattern(article)
                     article.stage = STAGE_PUBLISHED
-                    article.snapshot_authors(article)
                     article.save()
-                    kwargs = {'article': article,
-                              'request': request}
+                    kwargs = {"article": article, "request": request}
                     Events.raise_event(
                         Events.ON_ARTICLE_PUBLISHED,
                         task_object=article,
@@ -270,21 +290,21 @@ def publish(request, article_id):
                     messages.add_message(
                         request,
                         messages.SUCCESS,
-                        _(f'{article} published.'),
+                        _(f"{article} published."),
                     )
-                return redirect(reverse('manage_archive_article', kwargs={"article_id": article.pk}))
+                return redirect(
+                    reverse("manage_archive_article", kwargs={"article_id": article.pk})
+                )
             else:
-                return redirect(reverse('bc_create_article'))
+                return redirect(reverse("bc_create_article"))
     else:
         pub_form = PublicationInfo(instance=article)
 
-    template = 'back_content/publish_form.html'
-    context = {
-        'pub_form': pub_form,
-        'article': article
-    }
+    template = "back_content/publish_form.html"
+    context = {"pub_form": pub_form, "article": article}
 
     return render(request, template, context)
+
 
 @editor_user_required
 def doi_import(request):
@@ -293,24 +313,31 @@ def doi_import(request):
     if request.POST:
         form = RemoteParse(request.POST)
         if form.is_valid():
-            url = form.cleaned_data['url']
-            mode = form.cleaned_data['mode']
+            url = form.cleaned_data["url"]
+            mode = form.cleaned_data["mode"]
 
-            if mode == 'doi':
-                r = requests.get('https://api.crossref.org/v1/works/{0}'.format(url)).json()
+            if mode == "doi":
+                r = requests.get(
+                    "https://api.crossref.org/v1/works/{0}".format(url)
+                ).json()
                 article = get_and_parse_doi_metadata(r, request, doi=url)
-                return redirect(reverse('bc_edit_article', kwargs={'article_id': article.pk}))
+                return redirect(
+                    reverse("bc_edit_article", kwargs={"article_id": article.pk})
+                )
             else:
                 r = requests.get(url)
                 article = parse_url_results(r, request)
-                return redirect(reverse('bc_edit_article', kwargs={'article_id': article.pk}))
+                return redirect(
+                    reverse("bc_edit_article", kwargs={"article_id": article.pk})
+                )
 
-    template = 'back_content/doi_import.html'
+    template = "back_content/doi_import.html"
     context = {
-        'form': form,
+        "form": form,
     }
 
     return render(request, template, context)
+
 
 @editor_user_required
 def preview_xml_galley(request, article_id, galley_id):
@@ -323,69 +350,71 @@ def preview_xml_galley(request, article_id, galley_id):
     """
 
     article = get_object_or_404(Article, journal=request.journal, pk=article_id)
-    galley = Galley.objects.filter(article=article, file__mime_type__contains='/xml', pk=galley_id)
+    galley = Galley.objects.filter(
+        article=article, file__mime_type__contains="/xml", pk=galley_id
+    )
 
     if not galley:
         raise Http404
 
     content = get_galley_content(article, galley)
 
-    template = 'journal/article.html'
-    context = {
-        'article': article,
-        'galleys': galley,
-        'article_content': content
-    }
+    template = "journal/article.html"
+    context = {"article": article, "galleys": galley, "article_content": content}
 
     return render(request, template, context)
 
-class BCPAuthorSearch(BaseUserList):
 
+class BCPAuthorSearch(BaseUserList):
     model = Account
-    template_name = 'back_content/author_search.html'
+    template_name = "back_content/author_search.html"
 
     def dispatch(self, request, *args, **kwargs):
         self.article = get_object_or_404(
             Article,
-            pk=kwargs.get('article_id'),
+            pk=kwargs.get("article_id"),
             journal=request.journal,
         )
         return super().dispatch(request, *args, **kwargs)
 
     def get_facets(self):
         facets = {
-            'q': {
-                'type': 'search',
-                'field_label': 'Search',
+            "q": {
+                "type": "search",
+                "field_label": "Search",
             },
-            'is_active': {
-                'type': 'boolean',
-                'field_label': 'Active status',
-                'true_label': 'Active',
-                'false_label': 'Inactive',
+            "is_active": {
+                "type": "boolean",
+                "field_label": "Active status",
+                "true_label": "Active",
+                "false_label": "Inactive",
             },
         }
         return self.filter_facets_if_journal(facets)
 
     def get_order_by_choices(self):
         return [
-            ('last_name', _('Last name A-Z')),
-            ('-last_name', _('Last name Z-A')),
-            ('-date_joined', _('Newest')),
-            ('date_joined', _('Oldest')),
+            ("last_name", _("Last name A-Z")),
+            ("-last_name", _("Last name Z-A")),
+            ("-date_joined", _("Newest")),
+            ("date_joined", _("Oldest")),
         ]
 
     def get_queryset(self, params_querydict=None):
-        return super().get_queryset().exclude(
-            pk__in=self.article.authors.all().values_list(
-                'pk',
-                flat=True,
-            ),
+        return (
+            super()
+            .get_queryset()
+            .exclude(
+                pk__in=self.article.authors.all().values_list(
+                    "pk",
+                    flat=True,
+                ),
+            )
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['article'] = self.article
+        context["article"] = self.article
         return context
 
     def post(self, request, *args, **kwargs):
